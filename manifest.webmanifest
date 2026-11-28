@@ -1,0 +1,17 @@
+{
+  "name": "Amanitas · Grande Curitiba",
+  "short_name": "Amanitas",
+  "description": "Previsão de janelas favoráveis a amanitas e mapa de avistamentos na Grande Curitiba",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e8ece3",
+  "theme_color": "#e8ece3",
+  "lang": "pt-BR",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

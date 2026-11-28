@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e8ece3">
+<title>Amanitas · Grande Curitiba</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8ece3;--panel:#f3f5ef;--ink:#1d2a22;--soft:#5d6b60;--line:#c9d1c4;--cap:#c4262e;--moss:#3f5f46;--peat:#6b4f3a;--warn:#8a5a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,.big{font-family:"Bricolage Grotesque","Atkinson Hyperlegible",sans-serif;letter-spacing:-.01em}
+main{max-width:1180px;margin:0 auto;padding:18px 14px 48px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin-bottom:14px}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0;font-weight:700}
+h1 span{color:var(--cap)}
+header p{margin:0;color:var(--soft);font-size:14px}
+section{border-top:2px solid var(--ink);padding-top:14px;margin-top:26px}
+h2{font-size:21px;margin:0 0 10px;font-weight:700}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.row{grid-template-columns:1fr}}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 20px;margin-bottom:12px}
+.big{font-size:clamp(28px,7vw,48px);font-weight:700;line-height:1}
+.lbl{color:var(--soft);font-size:14px}
+.ribbon{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(36px,1fr);gap:3px;overflow-x:auto;padding-bottom:6px}
+.cell{border:1px solid var(--line);background:var(--panel);text-align:center;font-size:12px;padding:3px 0 0;min-width:36px}
+.cell b{display:block;font-size:15px}
+.cell i{display:block;height:34px;margin-top:3px}
+.cell.fc{border-style:dashed}
+.cell.today{outline:2px solid var(--ink);outline-offset:1px}
+.cell.best{border-color:var(--cap);border-width:2px}
+.cell em{display:block;font-style:normal;font-size:11px;height:15px;color:var(--cap);font-weight:700}
+.legend{font-size:13px;color:var(--soft);margin-top:4px}
+.chartbox{position:relative;height:230px}
+.note{font-size:13px;color:var(--soft);margin-top:8px}
+#status{display:none;background:var(--panel);border:1px solid var(--line);padding:8px 12px;margin:0 0 12px;font-size:14px}
+#status.err{display:block;background:#f6e3c4;color:var(--warn);border-color:#e2c48d}
+#status button{font:inherit;margin-left:8px;border:1px solid currentColor;background:transparent;color:inherit;padding:2px 10px;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+.seg button{font:inherit;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:6px 12px;cursor:pointer;margin-right:-1px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,li:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--cap);outline-offset:2px}
+#map{height:min(62vh,560px);min-height:360px;border:1px solid var(--ink)}
+.leaflet-popup-content{font:14px/1.4 "Atkinson Hyperlegible",sans-serif}
+.leaflet-popup-content img{width:100%;max-height:170px;object-fit:cover;margin:6px 0}
+.leaflet-popup-content h3{margin:0;font:700 16px "Bricolage Grotesque",sans-serif}
+.zt{background:transparent;border:0;box-shadow:none;font-weight:700;font-size:12px;color:#1d2a22;text-align:center}
+.zt:before{display:none}
+select,input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--ink);background:var(--panel);color:var(--ink)}
+input[type=number]{width:80px}
+ul#log{list-style:none;margin:0;padding:0}
+#log li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+#log li:hover{background:var(--panel)}
+#log .th{width:52px;height:52px;object-fit:cover;background:var(--line)}
+#log .sp{font-weight:700;font-style:italic}
+#log .meta{font-size:14px;color:var(--soft)}
+#log .when{font-size:14px;text-align:right;color:var(--soft)}
+#log .new{color:var(--cap);font-weight:700}
+.more,#settings button{font:inherit;padding:6px 14px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.more{margin-top:10px}
+#settings{margin-top:22px;border-top:1px solid var(--line);padding-top:10px}
+#settings summary{cursor:pointer;font-weight:700}
+#settings .bar{margin-top:10px}
+footer{margin-top:22px;font-size:13px;color:var(--soft)}
+footer strong{color:var(--cap)}
+</style></head>
+<body><main>
+<header><h1>Amanitas <span>·</span> Grande Curitiba</h1><p id="updated">carregando…</p></header>
+<div id="status" role="status"></div>
+
+<section style="margin-top:0;border-top:0;padding-top:0">
+  <div class="bar"><label for="zone">Região</label><select id="zone"></select>
+    <label for="spSel">Espécie</label><select id="spSel"><option value="">Todas (gênero Amanita)</option></select></div>
+  <div class="verdict">
+    <div><div class="big" id="bestTxt">…</div><div class="lbl" id="bestSub">próximo período mais provável</div></div>
+    <div><div class="big" id="nowTxt">…</div><div class="lbl">índice de hoje (0–100)</div></div>
+    <div><div class="big" id="obs7">…</div><div class="lbl">avistamentos nos últimos 7 dias</div></div>
+    <div><div class="big" id="rain7">…</div><div class="lbl" id="rainSub">chuva em 7 dias</div></div>
+  </div>
+  <div class="ribbon" id="ribbon"></div>
+  <div class="legend">De 7 dias atrás até 14 dias à frente. Cor mais forte = índice maior; tracejado = previsão; número vermelho = avistamentos no dia; moldura vermelha = melhor janela de 3 dias.</div>
+  <div class="row" style="margin-top:16px">
+    <div><h2>Temperatura, umidade e chuva</h2><div class="chartbox"><canvas id="c1"></canvas></div></div>
+    <div><h2>Avistamentos e índice</h2><div class="chartbox"><canvas id="c2"></canvas></div></div>
+  </div>
+  <p class="note" id="modelNote"></p>
+</section>
+
+<section>
+  <h2>Mapa</h2>
+  <div class="bar">
+    <div class="seg" id="periods" role="group" aria-label="Período dos pontos">
+      <button data-p="24h">24 horas</button><button data-p="7d" class="on">7 dias</button>
+      <button data-p="30d">30 dias</button><button data-p="all">Tudo</button>
+    </div>
+    <span class="lbl" id="pcount"></span>
+  </div>
+  <div id="map" role="application" aria-label="Mapa de avistamentos"></div>
+  <p class="note">Pontos: vermelho &lt;24h, laranja &lt;7 dias, amarelo &lt;30 dias, cinza mais antigo. A concentração e o potencial usam o histórico inteiro. Use o controle no canto do mapa para ligar e desligar camadas; "Previsão por região" mostra o índice da melhor janela de cada região. Coordenadas de alguns registros são obscurecidas pelo iNaturalist. <span id="layersNote"></span></p>
+</section>
+
+<section>
+  <h2>Registro de avistamentos</h2>
+  <div class="bar"><label for="species">Espécie</label><select id="species"><option value="">Todas</option></select><span class="lbl" id="logcount"></span></div>
+  <ul id="log"></ul>
+  <button class="more" id="more" hidden>Mostrar mais</button>
+</section>
+
+<details id="settings"><summary>Configurações, alertas e instalação</summary>
+  <div class="bar"><label><input type="checkbox" id="optNotif"> Notificações (funcionam com o app aberto)</label>
+    <label>Avisar quando o índice da melhor janela passar de <input type="number" id="optMin" min="50" max="100" value="85"></label></div>
+  <div class="bar"><button id="btnInstall" hidden>Instalar app</button><button id="btnClear">Limpar dados salvos e recarregar</button></div>
+</details>
+
+<footer><strong>Não use este app para decidir comer cogumelos.</strong> Ele estima quando é provável encontrar amanitas, não identifica espécies, e várias Amanita são mortais. Dados: iNaturalist, Open-Meteo, OpenStreetMap.</footer>
+</main>
+
+<!-- ============================ NÚCLEO (sem DOM: dados + modelo) ============================ -->
+<script id="core">
+"use strict";
+const ZONES = [["Curitiba",-25.43,-49.27],["São José dos Pinhais",-25.53,-49.21],["Piraquara",-25.44,-49.06],
+  ["Campina Grande do Sul",-25.30,-49.05],["Colombo",-25.32,-49.22],["Campo Largo",-25.46,-49.53],
+  ["Araucária",-25.59,-49.40],["Fazenda Rio Grande",-25.66,-49.31]];
+const BBOX = {swlat:-25.85, swlng:-49.70, nelat:-25.10, nelng:-48.95};
+const TZ = "America/Sao_Paulo", TRAIN_FROM = "2020-01-01", MIN_SP = 30, GRID = 0.01;
+const HOSTS = {Pinus:1, Quercus:1, Eucalyptus:.5};
+const INAT = "https://api.inaturalist.org/v1";
+let OBS = [], ARCH = [], FC = [], MODELS = {}, MODELS_T = 0, TODAY_OVERRIDE = null;
+
+/* ---------- utilidades ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const dn = s => { const [y,m,d] = s.split("-").map(Number); return Date.UTC(y, m-1, d) / 864e5; };
+const ds = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const todayStr = () => TODAY_OVERRIDE || new Date().toLocaleDateString("sv-SE", {timeZone: TZ});
+const rnd = (x, n = 1) => (x == null || Number.isNaN(x)) ? null : Math.round(x * 10 ** n) / 10 ** n;
+
+async function getJSON(url, opts) {
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(url, opts);
+    if (r.ok) return r.json();
+    if (r.status === 429 || r.status >= 500) { await sleep(1500 * (i + 1)); continue; }
+    throw new Error(`erro ${r.status} em ${new URL(url).host}`);
+  }
+  throw new Error("muitas tentativas em " + new URL(url).host + " (limite de uso? tente em alguns minutos)");
+}
+
+/* ---------- armazenamento local (IndexedDB) ---------- */
+const idb = (() => {
+  let db;
+  const open = () => db || (db = new Promise((res, rej) => {
+    const r = indexedDB.open("amanitas", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = async (mode, fn) => { const d = await open(); return new Promise(res => { const t = d.transaction("kv", mode); const q = fn(t.objectStore("kv")); t.oncomplete = () => res(q && q.result); t.onerror = () => res(undefined); }); };
+  return { get: k => tx("readonly", s => s.get(k)).catch(() => undefined), set: (k, v) => tx("readwrite", s => s.put(v, k)).catch(() => {}), clear: () => tx("readwrite", s => s.clear()).catch(() => {}) };
+})();
+async function cached(key, ttl, fn) {
+  const e = await idb.get(key);
+  if (e && Date.now() - e.t < ttl) return e.v;
+  try { const v = await fn(); await idb.set(key, {t: Date.now(), v}); return v; }
+  catch (err) { if (e) return e.v; throw err; }   // sem internet: usa a versão salva, mesmo velha
+}
+
+/* ---------- iNaturalist ---------- */
+async function taxonId(name) {
+  const j = await getJSON(`${INAT}/taxa?q=${encodeURIComponent(name)}&rank=genus&per_page=5`);
+  const t = j.results.find(t => t.name.toLowerCase() === name.toLowerCase());
+  if (!t) throw new Error("gênero " + name + " não encontrado no iNaturalist");
+  return t.id;
+}
+async function fetchObs(tid, max = 10000, extra = {}, onPage) {
+  const out = [];
+  for (let page = 1; out.length < max && page * 200 <= 10000; page++) {
+    const p = new URLSearchParams({taxon_id: tid, per_page: 200, page, order_by: "observed_on", order: "desc", locale: "pt-BR", geo: "true", ...BBOX, ...extra});
+    const j = await getJSON(`${INAT}/observations?${p}`);
+    out.push(...j.results);
+    if (onPage) onPage(out.length, j.total_results);
+    if (j.results.length < 200) break;
+    await sleep(900);   // respeita o limite de uso da API
+  }
+  return out;
+}
+function slim(o) {
+  const c = o.geojson && o.geojson.coordinates; if (!c) return null;
+  const t = o.taxon || {};
+  const photo = ((o.photos && o.photos[0] && o.photos[0].url) || "").replace("square", "medium");
+  return {id: o.id, lat: c[1], lon: c[0], date: o.observed_on || (o.created_at_details && o.created_at_details.date) || null,
+    time: o.time_observed_at || null, user: (o.user && o.user.login) || "?", species: t.name || "Amanita sp.",
+    common: t.preferred_common_name || null, rank: t.rank || null, grade: o.quality_grade || null,
+    place: o.place_guess || null, photo, obscured: !!o.obscured, url: o.uri || `https://www.inaturalist.org/observations/${o.id}`};
+}
+function zoneOf(lat, lon) {
+  const k = Math.cos(25.4 * Math.PI / 180); let best = 0, bd = 1e9;
+  ZONES.forEach((z, i) => { const d = (lat - z[1]) ** 2 + ((lon - z[2]) * k) ** 2; if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+async function getObs(onProg) {
+  const tid = await cached("tid_Amanita", 30 * 864e5, () => taxonId("Amanita"));
+  const hist = await cached("hist", 6 * 36e5, async () => (await fetchObs(tid, 10000, {}, onProg)).map(slim).filter(Boolean));
+  let recent = [];
+  try {
+    const since = new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 19) + "Z";
+    recent = (await fetchObs(tid, 2000, {updated_since: since})).map(slim).filter(Boolean);
+  } catch (e) { console.warn("recentes:", e); }
+  const m = new Map(hist.map(o => [o.id, o])); recent.forEach(o => m.set(o.id, o));
+  const arr = [...m.values()]; arr.forEach(o => o.zone = zoneOf(o.lat, o.lon));
+  arr.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.time || "").localeCompare(a.time || ""));
+  return arr;
+}
+
+/* ---------- clima (Open-Meteo) ---------- */
+const DAILY = "temperature_2m_mean,temperature_2m_min,temperature_2m_max,precipitation_sum,relative_humidity_2m_mean";
+function parseDaily(j) {
+  const d = j.daily;
+  return d.time.map((t, i) => ({date: t, tmean: d.temperature_2m_mean[i], tmin: d.temperature_2m_min[i], tmax: d.temperature_2m_max[i], rain: d.precipitation_sum[i], hum: d.relative_humidity_2m_mean[i]}));
+}
+function aggHourly(j) {
+  const h = j.hourly, by = {};
+  h.time.forEach((t, i) => { const k = t.slice(0, 10); (by[k] ||= []).push(i); });
+  const f = (a, fn) => { const v = a.filter(x => x != null); return v.length ? fn(v) : null; };
+  return Object.keys(by).sort().map(k => { const ix = by[k], g = n => ix.map(i => h[n][i]);
+    return {date: k, tmean: f(g("temperature_2m"), v => v.reduce((a, b) => a + b) / v.length), tmin: f(g("temperature_2m"), v => Math.min(...v)),
+      tmax: f(g("temperature_2m"), v => Math.max(...v)), rain: f(g("precipitation"), v => v.reduce((a, b) => a + b)),
+      hum: f(g("relative_humidity_2m"), v => v.reduce((a, b) => a + b) / v.length)}; });
+}
+async function wx(base, extra) {
+  const loc = new URLSearchParams({latitude: ZONES.map(z => z[1]).join(","), longitude: ZONES.map(z => z[2]).join(","), timezone: TZ, ...extra});
+  try { return [].concat(await getJSON(`${base}?${loc}&daily=${DAILY}`)).map(parseDaily); }
+  catch (e) {   // plano B: dados horários agregados por dia
+    const j = await getJSON(`${base}?${loc}&hourly=temperature_2m,relative_humidity_2m,precipitation`);
+    return [].concat(j).map(aggHourly);
+  }
+}
+async function loadWeather() {
+  const today = todayStr(), end = ds(dn(today) - 4), start = ds(dn(TRAIN_FROM) - 31);
+  ARCH = await cached("arch1", 3 * 864e5, () => wx("https://archive-api.open-meteo.com/v1/archive", {start_date: start, end_date: end}));
+  FC = await cached("fc", 30 * 6e4, () => wx("https://api.open-meteo.com/v1/forecast", {past_days: 45, forecast_days: 16}));
+}
+
+/* ---------- features, regressão logística, avaliação ---------- */
+function feats(rows) {
+  const out = [];
+  const sum = (k, a, b, i) => { let s = 0; for (let j = i - b; j <= i - a; j++) { const v = rows[j][k]; if (v == null || Number.isNaN(v)) return NaN; s += v; } return s; };
+  for (let i = 0; i < rows.length; i++) {
+    let x = null;
+    if (i >= 30) {
+      const v = [sum("rain",1,7,i), sum("rain",8,14,i), sum("rain",15,30,i), sum("tmean",1,7,i)/7, sum("tmin",1,7,i)/7, sum("hum",1,7,i)/7];
+      if (v.every(Number.isFinite)) {
+        const d = rows[i].date, doy = dn(d) - dn(d.slice(0, 4) + "-01-01") + 1, dow = new Date(d + "T12:00:00Z").getUTCDay();
+        v.push(Math.sin(2 * Math.PI * doy / 365.25), Math.cos(2 * Math.PI * doy / 365.25), (dow === 0 || dow === 6) ? 1 : 0);
+        x = v;
+      }
+    }
+    out.push({date: rows[i].date, x});
+  }
+  return out;
+}
+function solve(A, b) {
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = c + 1; r < n; r++) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  const x = Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let k = i + 1; k < n; k++) s -= M[i][k] * x[k]; x[i] = s / M[i][i]; }
+  return x;
+}
+function fitLogit(X, y, C = 0.3) {   // regressão logística com classes balanceadas e regularização L2 (Newton)
+  const n = X.length, d = X[0].length;
+  const mu = Array(d).fill(0); X.forEach(r => r.forEach((v, j) => mu[j] += v / n));
+  const sd = Array(d).fill(0); X.forEach(r => r.forEach((v, j) => sd[j] += (v - mu[j]) ** 2 / n));
+  for (let j = 0; j < d; j++) sd[j] = Math.sqrt(sd[j]) || 1;
+  const Z = X.map(r => [1, ...r.map((v, j) => (v - mu[j]) / sd[j])]);
+  const np = y.reduce((a, b) => a + b, 0), wpos = n / (2 * np), wneg = n / (2 * (n - np)), lam = 1 / C;
+  let w = Array(d + 1).fill(0);
+  for (let it = 0; it < 25; it++) {
+    const g = Array(d + 1).fill(0), H = Array.from({length: d + 1}, () => Array(d + 1).fill(0));
+    for (let i = 0; i < n; i++) {
+      const z = Z[i]; let s = 0; for (let j = 0; j <= d; j++) s += w[j] * z[j];
+      const p = 1 / (1 + Math.exp(-s)), sw = y[i] ? wpos : wneg, e = sw * (p - y[i]), h = sw * p * (1 - p) + 1e-9;
+      for (let j = 0; j <= d; j++) { g[j] += e * z[j]; const hz = h * z[j]; for (let k = j; k <= d; k++) H[j][k] += hz * z[k]; }
+    }
+    for (let j = 1; j <= d; j++) { g[j] += lam * w[j]; H[j][j] += lam; }
+    H[0][0] += 1e-6;
+    for (let j = 0; j <= d; j++) for (let k = 0; k < j; k++) H[j][k] = H[k][j];
+    const step = solve(H, g); let mx = 0;
+    for (let j = 0; j <= d; j++) { w[j] -= step[j]; mx = Math.max(mx, Math.abs(step[j])); }
+    if (mx < 1e-6) break;
+  }
+  return {w, mu, sd};
+}
+function predict(f, x) { let s = f.w[0]; for (let j = 0; j < x.length; j++) s += f.w[j + 1] * (x[j] - f.mu[j]) / f.sd[j]; return 1 / (1 + Math.exp(-s)); }
+function aucScore(s, y) {
+  const n = s.length, idx = [...Array(n).keys()].sort((a, b) => s[a] - s[b]), rank = Array(n);
+  for (let i = 0; i < n;) { let j = i; while (j + 1 < n && s[idx[j + 1]] === s[idx[i]]) j++; const r = (i + j) / 2 + 1; for (let k = i; k <= j; k++) rank[idx[k]] = r; i = j + 1; }
+  let np = 0, sr = 0; y.forEach((v, i) => { if (v) { np++; sr += rank[i]; } });
+  return (sr - np * (np + 1) / 2) / (np * (n - np));
+}
+function train(species) {   // linha = dia × região; positivo = houve avistamento naquele dia e região
+  const sel = OBS.filter(o => o.date && o.date >= TRAIN_FROM && (!species || o.species === species));
+  if (new Set(sel.map(o => o.zone + "|" + o.date)).size < (species ? MIN_SP : 20)) return null;
+  const first = sel.reduce((m, o) => o.date < m ? o.date : m, "9999-99-99");
+  const pos = ZONES.map(() => new Set()); sel.forEach(o => pos[o.zone].add(o.date));
+  const rows = [];
+  ARCH.forEach((zr, zi) => feats(zr).forEach(f => { if (f.x && f.date >= first) rows.push({date: f.date, x: f.x, y: pos[zi].has(f.date) ? 1 : 0}); }));
+  rows.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const X = rows.map(r => r.x), y = rows.map(r => r.y), npos = y.reduce((a, b) => a + b, 0);
+  if (npos < 20) return null;
+  const cut = Math.floor(rows.length * 0.75), ytr = y.slice(0, cut), yte = y.slice(cut);
+  let auc = null;   // validação temporal: treina no passado, testa no futuro
+  if (ytr.reduce((a, b) => a + b, 0) >= 5 && yte.reduce((a, b) => a + b, 0) >= 5) {
+    const f = fitLogit(X.slice(0, cut), ytr); auc = aucScore(X.slice(cut).map(x => predict(f, x)), yte);
+  }
+  const fit = fitLogit(X, y), ref = X.map(x => predict(fit, x)).sort((a, b) => a - b);
+  return {fit, ref, auc, n_days: rows.length, n_pos: npos};
+}
+async function getModel(species) {
+  if (Date.now() - MODELS_T > 6 * 36e5) { MODELS = {}; MODELS_T = Date.now(); }
+  const key = species || "";
+  if (!(key in MODELS)) { await sleep(20); try { MODELS[key] = train(species); } catch (e) { console.warn("treino:", e); MODELS[key] = null; } }
+  return MODELS[key];
+}
+function score(m, x) {   // índice 0–100 = percentil do dia entre os dias históricos
+  const z = x.slice(); z[8] = 2 / 7;   // neutraliza o dia da semana
+  const p = predict(m.fit, z); let lo = 0, hi = m.ref.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (m.ref[mid] < p) lo = mid + 1; else hi = mid; }
+  return lo / m.ref.length * 100;
+}
+function bestWindow(days) {
+  const fut = days.filter(d => d.forecast && d.score != null); let best = null;
+  for (let i = 0; i + 2 < fut.length; i++) {
+    const w = fut.slice(i, i + 3), avg = (w[0].score + w[1].score + w[2].score) / 3;
+    if (!best || avg > best.score) best = {start: w[0].date, end: w[2].date, score: Math.round(avg)};
+  }
+  return best;
+}
+
+/* ---------- painel de previsão ---------- */
+async function buildDash(zi, sp) {
+  const today = todayStr(), lo = ds(dn(today) - 7), hi = ds(dn(today) + 14);
+  let m = await getModel(sp), fallback = false;
+  if (!m && sp) { m = await getModel(null); fallback = true; }
+  const scored = i => { const o = {}; if (m) feats(FC[i]).forEach(f => { if (f.x && f.date >= lo && f.date <= hi) o[f.date] = score(m, f.x); }); return o; };
+  const dayRows = (i, sc, cnt) => FC[i].filter(r => r.date >= lo && r.date <= hi).map(r => ({date: r.date, tmean: rnd(r.tmean), tmin: rnd(r.tmin), tmax: rnd(r.tmax), hum: rnd(r.hum, 0), rain: rnd(r.rain), forecast: r.date >= today, count: cnt[r.date] || 0, score: sc[r.date] == null ? null : Math.round(sc[r.date])}));
+  const spObs = OBS.filter(o => o.date && (!sp || o.species === sp));
+  const regions = [], scs = [];
+  ZONES.forEach((z, i) => { scs[i] = scored(i); regions.push({name: z[0], lat: z[1], lon: z[2], best: bestWindow(dayRows(i, scs[i], {}))}); });
+  const cnt = {}; spObs.filter(o => o.zone === zi).forEach(o => cnt[o.date] = (cnt[o.date] || 0) + 1);
+  const days = dayRows(zi, scs[zi], cnt);
+  const past = FC[zi].filter(r => r.date >= ds(dn(today) - 14) && r.date < today);
+  const last7 = past.slice(-7), sm = (a, k) => a.reduce((s, r) => s + (r[k] || 0), 0), av = (a, k) => a.length ? sm(a, k) / a.length : null;
+  const obs7 = Object.entries(cnt).filter(([d]) => d >= ds(dn(today) - 7) && d < today).reduce((s, [, c]) => s + c, 0);
+  const per = {}; OBS.forEach(o => { if (o.date) (per[o.species] ||= new Set()).add(o.zone + "|" + o.date); });
+  const species_list = Object.entries(per).filter(([, v]) => v.size >= MIN_SP).map(([name, v]) => ({name, n: v.size})).sort((a, b) => b.n - a.n);
+  return {days, best: bestWindow(days), now: scs[zi][today] == null ? null : Math.round(scs[zi][today]),
+    stats: {obs7, rain7: rnd(sm(last7, "rain")), rain14: rnd(sm(past, "rain")), tmean7: rnd(av(last7, "tmean")), hum7: rnd(av(last7, "hum"), 0)},
+    model: m && {auc: m.auc, n_days: m.n_days, n_pos: m.n_pos}, zones: ZONES.map(z => z[0]), zone: zi, species: sp, fallback, species_list, regions};
+}
+
+/* ---------- camadas do mapa ---------- */
+async function hostPts(g) {
+  const tid = await cached("tid_" + g, 30 * 864e5, () => taxonId(g)), pts = [];
+  for (let page = 1; page <= 5; page++) {
+    const p = new URLSearchParams({taxon_id: tid, per_page: 200, page, quality_grade: "research", geo: "true", order_by: "id", order: "desc", ...BBOX});
+    let res = null, n = 0;
+    try {   // v2 permite pedir só a localização (resposta bem mais leve)
+      const j = await getJSON(`https://api.inaturalist.org/v2/observations?${p}&fields=location`);
+      n = j.results.length;
+      if (n && j.results[0].location) res = j.results.map(o => o.location.split(",").map(Number));
+    } catch (e) {}
+    if (!res) {
+      const j = await getJSON(`${INAT}/observations?${p}`); n = j.results.length;
+      res = j.results.filter(o => o.geojson).map(o => [o.geojson.coordinates[1], o.geojson.coordinates[0]]);
+    }
+    pts.push(...res); if (n < 200) break; await sleep(900);
+  }
+  return pts;
+}
+async function osmConifers() {
+  const b = BBOX, box = `(${b.swlat},${b.swlng},${b.nelat},${b.nelng})`;
+  const body = `(way["natural"="wood"]["leaf_type"="needleleaved"]${box};way["landuse"="forest"]["leaf_type"="needleleaved"]${box};
+    way["landuse"="forest"]["genus"~"Pinus|Eucalyptus"]${box};way["natural"="wood"]["genus"~"Pinus|Eucalyptus"]${box};
+    relation["natural"="wood"]["leaf_type"="needleleaved"]${box};relation["landuse"="forest"]["leaf_type"="needleleaved"]${box};
+    node["natural"="tree"]["genus"~"Pinus|Eucalyptus|Quercus"]${box};)`;
+  let data = null;
+  for (const out of ["out center bb;", "out center;"]) {
+    const r = await fetch("https://overpass-api.de/api/interpreter", {method: "POST", body: "data=" + encodeURIComponent(`[out:json][timeout:90];${body}${out}`), headers: {"Content-Type": "application/x-www-form-urlencoded"}});
+    if (r.ok) { data = await r.json(); break; }
+  }
+  if (!data) throw new Error("Overpass indisponível");
+  const pts = [];
+  (data.elements || []).forEach(el => {
+    const c = el.center || el; if (c.lat == null) return;
+    let ha = 0; const bd = el.bounds;
+    if (bd) ha = (bd.maxlat - bd.minlat) * 111320 * (bd.maxlon - bd.minlon) * 100800 / 1e4 * 0.4;
+    pts.push([c.lat, c.lon, Math.round((1 + Math.min(6, Math.log1p(ha))) * 100) / 100]);
+  });
+  return pts;
+}
+function makeGrid(sight, trees) {
+  const nLat = Math.ceil((BBOX.nelat - BBOX.swlat) / GRID), nLon = Math.ceil((BBOX.nelng - BBOX.swlng) / GRID);
+  const dens = pts => {
+    const H = Array.from({length: nLat}, () => Array(nLon).fill(0));
+    pts.forEach(p => { const i = Math.floor((p[0] - BBOX.swlat) / GRID), j = Math.floor((p[1] - BBOX.swlng) / GRID); if (i >= 0 && i < nLat && j >= 0 && j < nLon) H[i][j] += p[2] == null ? 1 : p[2]; });
+    return H.map((r, i) => r.map((_, j) => { let s = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) s += (H[i + a] && H[i + a][j + b]) || 0; return s / 9; }));
+  };
+  const norm = H => {
+    const pos = H.flat().filter(v => v > 0).sort((a, b) => a - b); if (!pos.length) return H;
+    const q = pos[Math.floor(0.95 * (pos.length - 1))] || 1; return H.map(r => r.map(v => Math.min(1, v / q)));
+  };
+  const S = norm(dens(sight)), T = norm(dens(trees)), cells = [];
+  for (let i = 0; i < nLat; i++) for (let j = 0; j < nLon; j++) {
+    const v = 0.6 * S[i][j] + 0.4 * T[i][j];
+    if (v > 0.1) { const la = BBOX.swlat + i * GRID, lo = BBOX.swlng + j * GRID; cells.push([la, lo, la + GRID, lo + GRID, Math.round(v * 100) / 100]); }
+  }
+  return cells;
+}
+async function buildLayers() {
+  const trees = [];
+  for (const [g, w] of Object.entries(HOSTS)) {
+    try { (await cached("host_" + g, 7 * 864e5, () => hostPts(g))).forEach(p => trees.push([p[0], p[1], w])); } catch (e) { console.warn("hospedeira", g, e); }
+  }
+  try { trees.push(...await cached("osm2", 30 * 864e5, osmConifers)); } catch (e) { console.warn("overpass", e); }
+  const sight = OBS.map(o => [o.lat, o.lon, 1]);
+  return {sight, trees, cells: makeGrid(sight, trees)};
+}
+</script>
+
+<!-- ============================ INTERFACE ============================ -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script id="ui">
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MS = {"24h":864e5,"7d":6048e5,"30d":2592e6,"all":Infinity};
+const WD = ["dom","seg","ter","qua","qui","sex","sáb"];
+const dm = s => s.slice(8) + "/" + s.slice(5, 7);
+let MARK = {}, period = "7d", shown = 60, charts = {}, prevKnown = null, dashBusy = false;
+const settings = JSON.parse(localStorage.getItem("amanitas.settings") || '{"notif":false,"min":85}');
+const saveSettings = () => localStorage.setItem("amanitas.settings", JSON.stringify(settings));
+
+function setStatus(msg, err, retry) {
+  const el = $("#status"); el.className = err ? "err" : ""; el.style.display = msg ? "block" : "none"; el.textContent = msg || "";
+  if (msg && retry) { const b = document.createElement("button"); b.textContent = "Tentar de novo"; b.onclick = retry; el.appendChild(b); }
+}
+
+/* ---------- mapa ---------- */
+const map = L.map("map").setView([-25.43, -49.27], 10);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© OpenStreetMap"}).addTo(map);
+const pts = L.layerGroup().addTo(map);
+const heatS = L.heatLayer([], {radius: 26, blur: 22, minOpacity: .25, gradient: {.2:"#ffd166", .5:"#ef8354", 1:"#c4262e"}}).addTo(map);
+const heatT = L.heatLayer([], {radius: 22, blur: 20, minOpacity: .2, gradient: {.3:"#b7e4c7", .6:"#52b788", 1:"#1b4332"}});
+const grid = L.layerGroup(), regionsLayer = L.layerGroup();
+L.control.layers(null, {"Pontos": pts, "Concentração de avistamentos": heatS, "Árvores hospedeiras": heatT, "Potencial (avistamentos × árvores)": grid, "Previsão por região (melhor janela)": regionsLayer}, {collapsed: true}).addTo(map);
+
+function obsDate(o) { return o.time ? new Date(o.time) : new Date(o.date + "T23:59:59"); }
+function ageColor(o) { const a = Date.now() - obsDate(o); return a < 864e5 ? "#c4262e" : a < 6048e5 ? "#ee8a2b" : a < 2592e6 ? "#f0cf3a" : "#8a948c"; }
+function fmtDate(o) {
+  if (!o.date) return "sem data";
+  const [y, m, d] = o.date.split("-"); let s = `${d}/${m}/${y}`;
+  if (o.time) s += " " + new Date(o.time).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+  return s;
+}
+function popup(o) {
+  const g = {research: "grau de pesquisa", needs_id: "precisa de identificação", casual: "casual"}[o.grade] || o.grade || "";
+  return `<h3><i>${esc(o.species)}</i></h3>` + (o.common ? `<div>${esc(o.common)}</div>` : "") +
+    (o.photo ? `<img src="${esc(o.photo)}" alt="Foto do avistamento" loading="lazy">` : "") +
+    `<div><b>Avistador:</b> ${esc(o.user)}</div><div><b>Data:</b> ${fmtDate(o)}</div>` +
+    (o.place ? `<div><b>Local:</b> ${esc(o.place)}</div>` : "") +
+    `<div><b>Qualidade:</b> ${esc(g)}${o.rank && o.rank !== "species" ? " · nível: " + esc(o.rank) : ""}</div>` +
+    (o.obscured ? `<div><i>Localização obscurecida pelo iNaturalist</i></div>` : "") +
+    `<div style="margin-top:6px"><a href="${esc(o.url)}" target="_blank" rel="noopener">Abrir no iNaturalist</a></div>`;
+}
+function renderMarkers() {
+  pts.clearLayers(); let n = 0; const now = Date.now();
+  for (const o of OBS) if (now - obsDate(o) <= MS[period]) { pts.addLayer(MARK[o.id]); n++; }
+  $("#pcount").textContent = `${n} avistamento${n === 1 ? "" : "s"} no período`;
+}
+$("#periods").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  period = b.dataset.p; document.querySelectorAll("#periods button").forEach(x => x.classList.toggle("on", x === b)); renderMarkers();
+});
+
+/* ---------- registro ---------- */
+function renderLog() {
+  const sp = $("#species").value, rows = OBS.filter(o => !sp || o.species === sp);
+  $("#logcount").textContent = `${rows.length} registro${rows.length === 1 ? "" : "s"}`;
+  $("#log").innerHTML = rows.slice(0, shown).map(o =>
+    `<li tabindex="0" data-id="${o.id}">` + (o.photo ? `<img class="th" src="${esc(o.photo)}" alt="" loading="lazy">` : `<span class="th"></span>`) +
+    `<div><div class="sp">${esc(o.species)}${o.common ? ` <span style="font-style:normal;font-weight:400">· ${esc(o.common)}</span>` : ""}</div>` +
+    `<div class="meta">${esc(o.user)}${o.place ? " · " + esc(o.place) : ""}</div></div>` +
+    `<div class="when">${fmtDate(o)}${o._new ? `<div class="new">novo</div>` : ""}</div></li>`).join("") || `<li style="cursor:default">Nenhum registro para esse filtro.</li>`;
+  $("#more").hidden = rows.length <= shown;
+}
+function goTo(id) {
+  const m = MARK[id]; if (!m) return;
+  if (!map.hasLayer(m)) m.addTo(map);
+  $("#map").scrollIntoView({behavior: "smooth", block: "center"});
+  setTimeout(() => { map.flyTo(m.getLatLng(), 16, {duration: 1.1}); map.once("moveend", () => m.openPopup()); }, 350);
+}
+$("#log").addEventListener("click", e => { const li = e.target.closest("li[data-id]"); if (li) goTo(li.dataset.id); });
+$("#log").addEventListener("keydown", e => { if (e.key === "Enter") { const li = e.target.closest("li[data-id]"); if (li) goTo(li.dataset.id); } });
+$("#species").addEventListener("change", () => { shown = 60; renderLog(); });
+$("#more").addEventListener("click", () => { shown += 60; renderLog(); });
+function fillSpecies() {
+  const cur = $("#species").value, c = {};
+  OBS.forEach(o => c[o.species] = (c[o.species] || 0) + 1);
+  $("#species").innerHTML = `<option value="">Todas (${OBS.length})</option>` + Object.entries(c).sort((a, b) => b[1] - a[1]).map(([s, n]) => `<option value="${esc(s)}">${esc(s)} (${n})</option>`).join("");
+  $("#species").value = c[cur] ? cur : "";
+}
+
+/* ---------- notificações (com o app aberto) ---------- */
+async function notify(title, body, tag) {
+  if (!settings.notif || !("Notification" in window) || Notification.permission !== "granted") return;
+  try { const reg = await navigator.serviceWorker.ready; await reg.showNotification(title, {body, tag, icon: "icon-192.png"}); }
+  catch (e) { try { new Notification(title, {body, tag}); } catch (_) {} }
+}
+async function checkNewObs() {
+  const ids = OBS.map(o => o.id);
+  if (prevKnown) {
+    OBS.forEach(o => o._new = !prevKnown.has(o.id));
+    const nw = OBS.filter(o => o._new && !(window._notified || (window._notified = new Set())).has(o.id));
+    nw.forEach(o => window._notified.add(o.id));
+    if (nw.length > 3) notify("Novos avistamentos", `${nw.length} novos registros de Amanita na Grande Curitiba`, "novos");
+    else nw.forEach(o => notify("Novo avistamento: " + o.species, `${o.user}${o.place ? " · " + o.place : ""}`, "obs" + o.id));
+  }
+  if (!prevKnown) prevKnown = new Set(await idb.get("known") || []);
+  await idb.set("known", ids);
+}
+async function checkWindows() {
+  if (!settings.notif) return;
+  const d = await buildDash(0, null), done = new Set(JSON.parse(localStorage.getItem("amanitas.alerted") || "[]"));
+  d.regions.forEach(r => {
+    const b = r.best, key = b && `${r.name}:${b.start}`;
+    if (b && b.score >= settings.min && !done.has(key)) { notify("Janela favorável a amanitas", `${r.name}: ${dm(b.start)} a ${dm(b.end)} (índice ${b.score}/100)`, "w" + key); done.add(key); }
+  });
+  localStorage.setItem("amanitas.alerted", JSON.stringify([...done].slice(-200)));
+}
+
+/* ---------- carregamento ---------- */
+async function loadObs(first) {
+  OBS = await getObs((n, t) => first && setStatus(`Baixando avistamentos do iNaturalist… ${n}${t ? " de " + t : ""} (só na primeira vez)`));
+  for (const o of OBS) {
+    if (!MARK[o.id]) MARK[o.id] = L.circleMarker([o.lat, o.lon], {radius: 7, weight: 1, color: "#222", fillOpacity: .9}).bindPopup(popup(o), {maxWidth: 260});
+    MARK[o.id].setStyle({fillColor: ageColor(o)});
+  }
+  if (first) prevKnown = new Set(await idb.get("known") || []);
+  await checkNewObs();
+  fillSpecies(); renderMarkers(); renderLog();
+  $("#updated").textContent = "iNaturalist atualizado às " + new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}) + " · a cada 5 min";
+}
+function scoreColor(s) { return s == null ? "transparent" : `rgba(196,38,46,${(0.08 + 0.92 * s / 100).toFixed(2)})`; }
+async function loadDash() {
+  if (dashBusy || !FC.length) return; dashBusy = true;
+  try {
+    const sp = $("#spSel").value || null, zi = Number($("#zone").value || 0);
+    const j = await buildDash(zi, sp), days = j.days, today = todayStr();
+    if (!$("#zone").options.length) $("#zone").innerHTML = j.zones.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join("");
+    $("#zone").value = j.zone;
+    $("#spSel").innerHTML = `<option value="">Todas (gênero Amanita)</option>` + j.species_list.map(s => `<option value="${esc(s.name)}">${esc(s.name)} (${s.n} dias)</option>`).join("");
+    $("#spSel").value = sp || "";
+    regionsLayer.clearLayers();
+    j.regions.forEach(r => {
+      const sc = r.best ? r.best.score : null;
+      L.circle([r.lat, r.lon], {radius: 5500, color: "#1d2a22", weight: 1, dashArray: "4 3", fillColor: sc == null ? "#8a948c" : "#c4262e", fillOpacity: sc == null ? .15 : .1 + .6 * sc / 100})
+        .bindTooltip(`${esc(r.name)}<br>${sc ?? "–"}`, {permanent: true, direction: "center", className: "zt"})
+        .bindPopup(`<h3>${esc(r.name)}</h3>` + (r.best ? `Melhor janela: ${dm(r.best.start)} a ${dm(r.best.end)}<br>Índice médio: ${r.best.score}` : "Sem previsão (histórico insuficiente)")).addTo(regionsLayer);
+    });
+    const firstFc = days.findIndex(d => d.forecast);
+    $("#bestTxt").textContent = j.best ? `${dm(j.best.start)} a ${dm(j.best.end)}` : "sem dados";
+    $("#bestSub").textContent = j.best ? `próximo período mais provável · índice médio ${j.best.score}` : "modelo ainda sem histórico suficiente";
+    $("#nowTxt").textContent = j.now ?? "–";
+    $("#obs7").textContent = j.stats.obs7;
+    $("#rain7").textContent = (j.stats.rain7 ?? "–") + " mm";
+    $("#rainSub").textContent = `chuva em 7 dias (${j.stats.rain14 ?? "–"} mm em 14) · média ${j.stats.tmean7 ?? "–"} °C, umidade ${j.stats.hum7 ?? "–"}%`;
+    $("#ribbon").innerHTML = days.map(d => {
+      const inBest = j.best && d.date >= j.best.start && d.date <= j.best.end, dow = WD[new Date(d.date + "T12:00:00").getDay()];
+      return `<div class="cell${d.forecast ? " fc" : ""}${d.date === today ? " today" : ""}${inBest ? " best" : ""}" title="${dm(d.date)} · ${d.tmean}°C · ${d.hum}% · ${d.rain} mm · índice ${d.score ?? "–"}">${dow}<b>${d.date.slice(8)}</b><em>${d.count || ""}</em><i style="background:${scoreColor(d.score)}"></i></div>`;
+    }).join("");
+    const labels = days.map(d => dm(d.date)), dash = ctx => ctx.p0DataIndex >= firstFc - 1 ? [5, 4] : undefined;
+    const maxRain = Math.max(10, ...days.map(d => d.rain || 0));
+    const mk = (id, cfg) => { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); };
+    const opts = {responsive: true, maintainAspectRatio: false, interaction: {mode: "index", intersect: false}, plugins: {legend: {position: "bottom", labels: {boxWidth: 12}}}};
+    mk("#c1", {data: {labels, datasets: [
+      {type: "bar", label: "Chuva (mm)", data: days.map(d => d.rain), backgroundColor: "rgba(63,95,70,.35)", yAxisID: "yr", order: 3},
+      {type: "line", label: "Temp. média (°C)", data: days.map(d => d.tmean), borderColor: "#c4262e", backgroundColor: "#c4262e", tension: .3, pointRadius: 2, yAxisID: "y", segment: {borderDash: dash}},
+      {type: "line", label: "Umidade (%)", data: days.map(d => d.hum), borderColor: "#3f5f46", backgroundColor: "#3f5f46", tension: .3, pointRadius: 2, yAxisID: "y2", segment: {borderDash: dash}}]},
+      options: {...opts, scales: {y: {title: {display: true, text: "°C"}}, y2: {position: "right", min: 0, max: 100, grid: {drawOnChartArea: false}, title: {display: true, text: "%"}}, yr: {display: false, max: maxRain * 3, min: 0}}}});
+    mk("#c2", {data: {labels, datasets: [
+      {type: "bar", label: "Avistamentos na região", data: days.map(d => d.forecast ? null : d.count), backgroundColor: "#6b4f3a", yAxisID: "y"},
+      {type: "line", label: "Índice (0–100)", data: days.map(d => d.score), borderColor: "#c4262e", backgroundColor: "#c4262e", tension: .3, pointRadius: 2, yAxisID: "y2", segment: {borderDash: dash}}]},
+      options: {...opts, scales: {y: {beginAtZero: true, ticks: {precision: 0}, title: {display: true, text: "avistamentos/dia"}}, y2: {position: "right", min: 0, max: 100, grid: {drawOnChartArea: false}}}}});
+    const m = j.model;
+    $("#modelNote").textContent = (j.fallback ? "Poucos registros dessa espécie para um modelo próprio; usando o modelo do gênero todo. " : "") + (m
+      ? `Modelo treinado em ${m.n_days} dias-região de histórico, ${m.n_pos} deles com avistamento. ` + (m.auc != null ? `Teste em dados que ele não viu: AUC ${m.auc.toFixed(2)} (0,5 = chute, 1 = perfeito). ` : "") + `O índice mostra em que percentil dos dias históricos o clima daquele dia se encaixa; não é uma probabilidade exata e reflete onde as pessoas observam, não só onde os fungos crescem.`
+      : "Ainda não há avistamentos suficientes desde 2020 para treinar o modelo.");
+  } finally { dashBusy = false; }
+}
+async function loadLayers() {
+  try {
+    $("#layersNote").textContent = "Carregando camadas de árvores em segundo plano…";
+    const j = await cached("layers", 6 * 36e5, buildLayers);
+    heatS.setLatLngs(j.sight.map(p => [p[0], p[1], 0.6]));
+    heatT.setLatLngs(j.trees.map(p => [p[0], p[1], Math.min(1, p[2] * 0.35)]));
+    grid.clearLayers();
+    j.cells.forEach(c => L.rectangle([[c[0], c[1]], [c[2], c[3]]], {stroke: false, fillColor: `hsl(${55 - 55 * c[4]},90%,48%)`, fillOpacity: .12 + .5 * c[4], interactive: false}).addTo(grid));
+    $("#layersNote").textContent = "";
+  } catch (e) { console.warn("camadas:", e); $("#layersNote").textContent = "Não foi possível carregar as camadas de árvores agora."; }
+}
+async function init() {
+  setStatus("Buscando avistamentos do iNaturalist…");
+  try { await loadObs(true); } catch (e) { setStatus("Não foi possível buscar os avistamentos: " + e.message, true, init); return; }
+  setStatus("Baixando o clima das 8 regiões…");
+  try { await loadWeather(); } catch (e) { setStatus("Não foi possível buscar o clima: " + e.message + ". O mapa e o registro continuam funcionando.", true, init); return; }
+  setStatus("Treinando o modelo de previsão…");
+  try { await loadDash(); setStatus(""); } catch (e) { setStatus("Falha ao montar a previsão: " + e.message, true, init); console.error(e); }
+  loadLayers(); checkWindows().catch(console.warn);
+}
+$("#zone").addEventListener("change", () => loadDash().catch(console.error));
+$("#spSel").addEventListener("change", () => loadDash().catch(console.error));
+setInterval(() => loadObs(false).catch(console.warn), 300000);
+setInterval(async () => { try { await loadWeather(); await loadDash(); await checkWindows(); } catch (e) { console.warn(e); } }, 1800000);
+
+/* ---------- configurações / instalação ---------- */
+$("#optNotif").checked = settings.notif && "Notification" in window && Notification.permission === "granted";
+$("#optMin").value = settings.min;
+$("#optNotif").addEventListener("change", async e => {
+  if (e.target.checked) {
+    if (!("Notification" in window)) { alert("Este navegador não suporta notificações."); e.target.checked = false; return; }
+    const p = await Notification.requestPermission();
+    if (p !== "granted") { e.target.checked = false; return; }
+  }
+  settings.notif = e.target.checked; saveSettings();
+});
+$("#optMin").addEventListener("change", e => { settings.min = Math.min(100, Math.max(50, Number(e.target.value) || 85)); saveSettings(); });
+let installEv = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEv = e; $("#btnInstall").hidden = false; });
+$("#btnInstall").addEventListener("click", async () => { if (installEv) { installEv.prompt(); installEv = null; $("#btnInstall").hidden = true; } });
+$("#btnClear").addEventListener("click", async () => { await idb.clear(); localStorage.removeItem("amanitas.alerted"); location.reload(); });
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(console.warn);
+init();
+</script>
+</body></html>
